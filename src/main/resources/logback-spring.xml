@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="spring-boot-saga"/>
+    <springProperty scope="context" name="lokiUrl" source="loki.url" defaultValue="http://loki:3100/loki/api/v1/push"/>
+
+    <!-- Console Appender -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{36}) [corr=%magenta(%X{correlationId:-none})] [trace=%yellow(%X{traceId:-none}),span=%yellow(%X{spanId:-none})] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Loki Central Log Appender -->
+    <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+        <batchTimeoutMs>1000</batchTimeoutMs>
+        <batchMaxItems>10</batchMaxItems>
+        <http>
+            <url>${lokiUrl}</url>
+            <connectionTimeoutMs>3000</connectionTimeoutMs>
+            <requestTimeoutMs>5000</requestTimeoutMs>
+        </http>
+        <format>
+            <label>
+                <pattern>application=${appName},host=${HOSTNAME},level=%level</pattern>
+            </label>
+            <message>
+                <pattern>{"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSS'Z'}","level":"%level","logger":"%logger","thread":"%thread","correlationId":"%X{correlationId:-none}","traceId":"%X{traceId:-none}","spanId":"%X{spanId:-none}","message":"%msg"}</pattern>
+            </message>
+        </format>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="LOKI"/>
+    </root>
+
+    <logger name="com.example.saga" level="DEBUG"/>
+    <logger name="org.apache.kafka" level="WARN"/>
+    <logger name="org.springframework.kafka" level="INFO"/>
+</configuration>

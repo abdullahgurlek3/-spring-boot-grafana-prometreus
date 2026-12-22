@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo-service
+  namespace: saga-system
+spec:
+  ports:
+    - port: 3200
+      name: http
+    - port: 9411
+      name: zipkin
+  selector:
+    app: tempo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tempo
+  namespace: saga-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tempo
+  template:
+    metadata:
+      labels:
+        app: tempo
+    spec:
+      containers:
+        - name: tempo
+          image: grafana/tempo:2.4.1
+          args: ["-config.string=server: { http_listen_port: 3200 }\ndistributor:\n  receivers:\n    zipkin: { endpoint: 0.0.0.0:9411 }\nstorage:\n  trace:\n    backend: local\n    local: { path: /tmp/tempo/blocks }\n    wal: { path: /tmp/tempo/wal }"]
+          ports:
+            - containerPort: 3200
+            - containerPort: 9411
